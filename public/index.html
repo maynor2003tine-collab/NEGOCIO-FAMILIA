@@ -1,0 +1,916 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestión de Deudas</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            transition: all 0.3s ease-in-out;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        .animate-fadeIn {
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-8">
+    <div id="loading-spinner" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center z-50 hidden">
+        <div class="animate-spin rounded-full h-16 w-16 border-t-4 border-b-4 border-white"></div>
+    </div>
+    
+    <!-- Título de la Aplicación fuera del cuadro principal -->
+    <h1 class="text-4xl font-bold text-center text-gray-800 mb-6 mt-4">Negocio Familiar</h1>
+
+    <!-- Contenedor para el ID de Usuario movido a la parte superior -->
+    <div class="mt-8 mb-4">
+        <div id="user-id-display" class="p-2 bg-gray-100 rounded-md text-sm text-gray-600 hidden">
+            ID de Usuario: <span id="current-user-id" class="font-mono text-gray-800"></span>
+        </div>
+    </div>
+
+    <div id="main-app" class="max-w-4xl mx-auto bg-white rounded-2xl shadow-xl p-6 sm:p-10 animate-fadeIn">
+        <!-- Título de la Aplicación -->
+        <div class="flex flex-col items-center mb-6">
+            <h1 class="text-2xl font-bold text-gray-800 mb-2">Gestión de Deudas</h1>
+        </div>
+
+        <!-- Selección de Modo (Inicial) -->
+        <div id="mode-selection" class="flex flex-col sm:flex-row gap-4 justify-center">
+            <button id="btn-client-mode" class="flex-1 px-6 py-4 bg-indigo-500 text-white font-medium rounded-lg shadow-md hover:bg-indigo-600 transition-colors">
+                <i class="fas fa-user-circle mr-2"></i> Soy un Cliente
+            </button>
+            <button id="btn-products-mode" class="flex-1 px-6 py-4 bg-green-500 text-white font-medium rounded-lg shadow-md hover:bg-green-600 transition-colors">
+                <i class="fas fa-box-open mr-2"></i> Ver Productos
+            </button>
+        </div>
+
+        <!-- Vista de Cliente -->
+        <div id="client-view" class="hidden animate-fadeIn">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4 text-center">Consulta de Deuda</h2>
+            <div class="flex flex-col sm:flex-row gap-4 mb-6">
+                <input type="tel" id="client-id-input" class="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500 focus:border-transparent transition-colors" placeholder="Introduce tu número de teléfono (ej. 8888-8888)">
+                <button id="btn-search-client" class="px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg shadow-md hover:bg-indigo-700 transition-colors">
+                    <i class="fas fa-search mr-2"></i> Buscar
+                </button>
+            </div>
+            <div id="client-info" class="p-6 bg-white rounded-lg shadow-inner border border-gray-200 hidden">
+                <h3 id="client-name" class="text-xl font-bold text-gray-800 mb-2"></h3>
+                <p class="text-gray-600 text-lg">Deuda Total: <span id="client-total-debt" class="font-bold text-red-500"></span></p>
+                <div id="debt-list" class="mt-4 space-y-3">
+                    <!-- Las transacciones de deuda se insertarán aquí -->
+                </div>
+            </div>
+            <div id="client-message" class="text-center mt-4 text-red-500 font-medium hidden"></div>
+        </div>
+
+        <!-- Vista de Productos -->
+        <div id="products-view" class="hidden animate-fadeIn">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4 text-center">Lista de Productos</h2>
+            <div id="product-list" class="space-y-4">
+                <!-- La lista de productos se insertará aquí -->
+            </div>
+            <div id="products-message" class="text-center mt-4 text-red-500 font-medium hidden"></div>
+        </div>
+
+        <!-- Vista de Administrador -->
+        <div id="admin-view" class="hidden animate-fadeIn">
+            <h2 class="text-2xl font-semibold text-gray-700 mb-4 text-center">Panel de Administrador</h2>
+
+            <!-- Formulario de Autenticación de Admin -->
+            <div id="admin-auth-form" class="bg-gray-100 p-6 rounded-lg shadow-md mb-6">
+                <p class="text-center text-gray-600 mb-4">Para acceder al panel de administrador, por favor introduce el código secreto.</p>
+                <div class="flex gap-4">
+                    <input type="password" id="admin-password" class="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-gray-700 focus:border-transparent transition-colors" placeholder="Código de Administrador">
+                    <button id="btn-admin-login" class="px-6 py-3 bg-gray-700 text-white font-medium rounded-lg shadow-md hover:bg-gray-800 transition-colors">
+                        <i class="fas fa-sign-in-alt mr-2"></i> Acceder
+                    </button>
+                </div>
+                <div id="admin-auth-message" class="text-center mt-2 text-red-500 font-medium hidden"></div>
+            </div>
+            
+            <!-- Panel de Administración (oculto inicialmente) -->
+            <div id="admin-panel" class="hidden">
+                <!-- Seccion para añadir cliente -->
+                <div class="bg-indigo-50 p-6 rounded-lg shadow-md mb-6">
+                    <h3 class="text-xl font-bold text-indigo-700 mb-4">Agregar Nuevo Cliente</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <input type="text" id="new-client-name" class="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Nombre del Cliente">
+                        <input type="tel" id="new-client-id" class="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Número de Teléfono (ej. +504 8888-8888)">
+                    </div>
+                    <button id="btn-add-client" class="mt-4 w-full px-6 py-3 bg-indigo-600 text-white font-medium rounded-lg shadow-md hover:bg-indigo-700">
+                        <i class="fas fa-plus-circle mr-2"></i> Agregar Cliente
+                    </button>
+                </div>
+
+                <!-- Seccion para añadir deuda -->
+                <div class="bg-red-50 p-6 rounded-lg shadow-md mb-6">
+                    <h3 class="text-xl font-bold text-red-700 mb-4">Agregar Nueva Deuda</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <input type="tel" id="debt-client-id" class="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500" placeholder="Número de Teléfono del Cliente (ej. +504 8888-8888)">
+                    </div>
+                    <!-- Contenedor para los productos de la deuda -->
+                    <div id="debt-products-container" class="mt-4 space-y-4">
+                        <div class="grid grid-cols-3 gap-4 debt-product-item">
+                            <input type="text" class="debt-product-name p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500" placeholder="Nombre del Producto">
+                            <input type="number" class="debt-quantity p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500" placeholder="Cantidad">
+                            <input type="number" class="debt-amount p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500" placeholder="Monto Total">
+                        </div>
+                    </div>
+                    <button id="btn-add-debt-product" class="mt-4 px-4 py-2 bg-red-400 text-white font-medium rounded-lg shadow-md hover:bg-red-500 transition-colors">
+                        <i class="fas fa-plus mr-2"></i> Agregar Producto
+                    </button>
+                    <button id="btn-add-debt" class="mt-4 w-full px-6 py-3 bg-red-600 text-white font-medium rounded-lg shadow-md hover:bg-red-700">
+                        <i class="fas fa-dollar-sign mr-2"></i> Registrar Deuda
+                    </button>
+                </div>
+
+                <!-- Seccion para añadir abono (PAGO) -->
+                <div class="bg-blue-50 p-6 rounded-lg shadow-md mb-6">
+                    <h3 class="text-xl font-bold text-blue-700 mb-4">Registrar Abono (Pago)</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <input type="tel" id="payment-client-id" class="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Número de Teléfono del Cliente">
+                        <input type="number" id="payment-amount" class="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Cantidad del Abono">
+                    </div>
+                    <button id="btn-add-payment" class="mt-4 w-full px-6 py-3 bg-blue-600 text-white font-medium rounded-lg shadow-md hover:bg-blue-700">
+                        <i class="fas fa-hand-holding-usd mr-2"></i> Registrar Abono
+                    </button>
+                </div>
+
+                <!-- Seccion para añadir productos -->
+                <div class="bg-green-50 p-10 rounded-lg shadow-md mb-6">
+                    <h3 class="text-xl font-bold text-green-700 mb-4">Agregar Nuevo Producto</h3>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                        <input type="text" id="new-product-name" class="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" placeholder="Nombre del Producto">
+                        <input type="number" id="new-product-price" class="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" placeholder="Precio">
+                        <input type="number" id="new-product-stock" class="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" placeholder="Stock">
+                        <textarea id="new-product-description" class="p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 sm:col-span-2" placeholder="Descripción del Producto"></textarea>
+                    </div>
+                    <button id="btn-add-product" class="mt-4 w-full px-6 py-3 bg-green-600 text-white font-medium rounded-lg shadow-md hover:bg-green-700">
+                        <i class="fas fa-plus-circle mr-2"></i> Agregar Producto
+                    </button>
+                </div>
+
+                <!-- Sección para Editar y Eliminar Productos -->
+                <div class="bg-orange-50 p-6 rounded-lg shadow-md mb-6">
+                    <h3 class="text-xl font-bold text-orange-700 mb-4">Editar o Eliminar Productos</h3>
+                    <div id="product-admin-list" class="space-y-4">
+                        <!-- Productos con botones de editar y eliminar se mostrarán aquí -->
+                    </div>
+                </div>
+
+                <!-- Lista de Clientes -->
+                <div class="bg-white p-6 rounded-lg shadow-md">
+                    <h3 class="text-xl font-bold text-gray-700 mb-4">Lista de Clientes</h3>
+                    <input type="text" id="client-search-input" class="w-full p-3 mb-4 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500" placeholder="Buscar por nombre o número...">
+                    <div id="client-list-admin" class="space-y-4">
+                        <!-- Clientes se mostrarán aquí -->
+                    </div>
+                    <div id="admin-message" class="text-center mt-4 text-red-500 font-medium hidden"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vista de Edición de Producto (nueva pantalla dedicada) -->
+        <div id="edit-product-view" class="hidden animate-fadeIn max-w-lg mx-auto bg-white rounded-2xl shadow-xl p-6 sm:p-10">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Editar Producto</h2>
+            <input type="hidden" id="edit-product-id">
+            <div class="space-y-4">
+                <label for="edit-product-name" class="block text-gray-700 font-medium">Nombre del Producto</label>
+                <input type="text" id="edit-product-name" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" placeholder="Nombre del Producto">
+                
+                <label for="edit-product-price" class="block text-gray-700 font-medium">Precio</label>
+                <input type="number" id="edit-product-price" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" placeholder="Precio">
+                
+                <label for="edit-product-stock" class="block text-gray-700 font-medium">Stock</label>
+                <input type="number" id="edit-product-stock" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500" placeholder="Stock">
+
+                <label for="edit-product-description" class="block text-gray-700 font-medium">Descripción</label>
+                <textarea id="edit-product-description" class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500 sm:col-span-2" placeholder="Descripción del Producto"></textarea>
+            </div>
+            <div class="mt-6 flex justify-end gap-4">
+                <button id="btn-back-from-edit" class="px-6 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400 transition-colors">Volver</button>
+                <button id="btn-update-product" class="px-6 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition-colors">Actualizar Producto</button>
+            </div>
+        </div>
+
+        <!-- Botón para regresar al inicio -->
+        <div id="btn-back-container" class="mt-6 text-center hidden">
+            <button id="btn-back" class="px-6 py-3 bg-gray-500 text-white font-medium rounded-lg shadow-md hover:bg-gray-600 transition-colors">
+                <i class="fas fa-arrow-left mr-2"></i> Volver al Inicio
+            </button>
+        </div>
+    </div>
+
+    <!-- Botón para administrador, movido a la parte inferior de la página -->
+    <div class="mt-16">
+        <button id="btn-admin-mode" class="px-6 py-4 bg-gray-700 text-white font-medium rounded-lg shadow-md hover:bg-gray-800 transition-colors">
+            <i class="fas fa-user-tie mr-2"></i> Soy el Administrador
+        </button>
+    </div>
+
+    <!-- Modal para mensajes -->
+    <div id="modal-message" class="fixed inset-0 bg-gray-900 bg-opacity-50 flex items-center justify-center hidden z-50">
+        <div class="bg-white p-6 rounded-lg shadow-xl max-w-sm w-full text-center">
+            <p id="modal-text" class="text-gray-800 mb-4 font-semibold"></p>
+            <button id="modal-close" class="px-6 py-2 bg-indigo-500 text-white rounded-lg hover:bg-indigo-600 transition-colors">Aceptar</button>
+        </div>
+    </div>
+
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, setDoc, getDoc, onSnapshot, query, addDoc, getDocs, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Configuración de Firebase
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+        const authToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+
+        // Inicializar Firebase
+        let app, db, auth;
+        try {
+            if (Object.keys(firebaseConfig).length > 0) {
+                app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+                setLogLevel('Debug');
+            } else {
+                showModal("Error de configuración: No se proporcionó la configuración de Firebase.");
+            }
+        } catch (e) {
+                console.error("Error al inicializar Firebase:", e);
+                showModal("Error al inicializar la base de datos. Por favor, revisa la configuración.");
+        }
+
+        // Referencias a elementos del DOM
+        const modeSelectionEl = document.getElementById('mode-selection');
+        const clientViewEl = document.getElementById('client-view');
+        const productsViewEl = document.getElementById('products-view');
+        const adminViewEl = document.getElementById('admin-view');
+        const editProductViewEl = document.getElementById('edit-product-view'); // Nueva vista
+        const btnBackEl = document.getElementById('btn-back-container');
+        const adminAuthFormEl = document.getElementById('admin-auth-form');
+        const adminPanelEl = document.getElementById('admin-panel');
+        const clientMessageEl = document.getElementById('client-message');
+        const productsMessageEl = document.getElementById('products-message');
+        const adminMessageEl = document.getElementById('admin-message');
+        const loadingSpinnerEl = document.getElementById('loading-spinner');
+        const userIdDisplayEl = document.getElementById('user-id-display');
+        const currentUserIdEl = document.getElementById('current-user-id');
+        const modalMessageEl = document.getElementById('modal-message');
+        const modalTextEl = document.getElementById('modal-text');
+        const modalCloseBtn = document.getElementById('modal-close');
+        const productListEl = document.getElementById('product-list');
+        const debtProductsContainerEl = document.getElementById('debt-products-container');
+        const productAdminListEl = document.getElementById('product-admin-list');
+        const editProductNameEl = document.getElementById('edit-product-name');
+        const editProductPriceEl = document.getElementById('edit-product-price');
+        const editProductStockEl = document.getElementById('edit-product-stock');
+        const editProductIdEl = document.getElementById('edit-product-id');
+        const editProductDescriptionEl = document.getElementById('edit-product-description'); // Nuevo elemento
+        const clientSearchInputEl = document.getElementById('client-search-input');
+
+        let isAuthReady = false;
+        let userId = null;
+        let isClientMode = false;
+        let isAdminLoggedIn = false;
+        const ADMIN_PASSWORD = "2021"; // Contraseña de admin actualizada
+        let allAdminClients = []; // Variable para almacenar todos los clientes del admin
+
+        // --- Manejo de Vistas (Event Listeners de los botones principales) ---
+        document.getElementById('btn-client-mode').addEventListener('click', () => {
+            showView('client');
+        });
+
+        document.getElementById('btn-products-mode').addEventListener('click', () => {
+            showView('products');
+            loadProducts(); 
+        });
+
+        document.getElementById('btn-admin-mode').addEventListener('click', () => {
+            showView('admin');
+        });
+
+        document.getElementById('btn-back').addEventListener('click', () => {
+            resetView();
+        });
+
+
+        // Manejar el estado de autenticación
+        if (auth) {
+            onAuthStateChanged(auth, async (user) => {
+                isAuthReady = true;
+                if (user) {
+                    userId = user.uid;
+                    currentUserIdEl.textContent = userId;
+                    userIdDisplayEl.classList.remove('hidden');
+                    // Cargar productos y clientes después de la autenticación
+                    loadProducts(); 
+                    if (isAdminLoggedIn) {
+                        loadAdminClients();
+                        loadAdminProducts();
+                    }
+                } else {
+                    userId = null;
+                    userIdDisplayEl.classList.add('hidden');
+                    console.log("No user signed in. Signing in anonymously.");
+                    try {
+                        if (authToken) {
+                            await signInWithCustomToken(auth, authToken);
+                        } else {
+                            await signInAnonymously(auth);
+                        }
+                    } catch (error) {
+                        console.error("Error al iniciar sesión:", error);
+                        showModal("Error al iniciar sesión anónimamente.");
+                    }
+                }
+            });
+        }
+
+        // --- Funciones de la UI ---
+        function showModal(message) {
+            modalTextEl.textContent = message;
+            modalMessageEl.classList.remove('hidden');
+        }
+
+        modalCloseBtn.addEventListener('click', () => {
+            modalMessageEl.classList.add('hidden');
+        });
+
+        function showView(view) {
+            modeSelectionEl.classList.add('hidden');
+            clientViewEl.classList.add('hidden');
+            productsViewEl.classList.add('hidden');
+            adminViewEl.classList.add('hidden');
+            editProductViewEl.classList.add('hidden');
+            btnBackEl.classList.remove('hidden');
+            if (view === 'client') {
+                clientViewEl.classList.remove('hidden');
+                isClientMode = true;
+            } else if (view === 'products') {
+                productsViewEl.classList.remove('hidden');
+            } else if (view === 'admin') {
+                adminViewEl.classList.remove('hidden');
+                isClientMode = false;
+            } else if (view === 'edit-product') {
+                editProductViewEl.classList.remove('hidden');
+            }
+        }
+
+        function resetView() {
+            modeSelectionEl.classList.remove('hidden');
+            clientViewEl.classList.add('hidden');
+            productsViewEl.classList.add('hidden');
+            adminViewEl.classList.add('hidden');
+            editProductViewEl.classList.add('hidden'); // Ocultar la nueva vista también
+            btnBackEl.classList.add('hidden');
+            isAdminLoggedIn = false;
+            adminAuthFormEl.classList.remove('hidden');
+            adminPanelEl.classList.add('hidden');
+            clientInfoEl.classList.add('hidden');
+            clientMessageEl.classList.add('hidden');
+            adminMessageEl.classList.add('hidden');
+            productsMessageEl.classList.add('hidden');
+        }
+
+        // --- Lógica del Cliente ---
+        const clientInfoEl = document.getElementById('client-info');
+        const clientIdInputEl = document.getElementById('client-id-input');
+        const clientNameEl = document.getElementById('client-name');
+        const clientTotalDebtEl = document.getElementById('client-total-debt');
+        const debtListEl = document.getElementById('debt-list');
+
+        document.getElementById('btn-search-client').addEventListener('click', async () => {
+            if (!isAuthReady) {
+                showModal("La base de datos se está inicializando. Por favor, espera unos segundos.");
+                return;
+            }
+            clientInfoEl.classList.add('hidden');
+            clientMessageEl.classList.add('hidden');
+            const clientId = clientIdInputEl.value.trim();
+            if (!clientId) {
+                showModal("Por favor, introduce tu número de teléfono.");
+                return;
+            }
+
+            loadingSpinnerEl.classList.remove('hidden');
+            try {
+                // Ruta para datos públicos
+                const clientDocRef = doc(db, `artifacts/${appId}/public/data/clients`, clientId);
+                const clientDocSnap = await getDoc(clientDocRef);
+
+                if (clientDocSnap.exists()) {
+                    const clientData = clientDocSnap.data();
+                    clientNameEl.textContent = clientData.name;
+                    clientTotalDebtEl.textContent = `L.${(clientData.totalDebt || 0).toFixed(2)}`;
+                    clientInfoEl.classList.remove('hidden');
+                    
+                    // Escuchar los cambios en la deuda del cliente en tiempo real
+                    const debtsCollectionRef = collection(db, `artifacts/${appId}/public/data/debts`);
+                    const q = query(debtsCollectionRef);
+                    
+                    onSnapshot(q, (snapshot) => {
+                        debtListEl.innerHTML = ''; // Limpiar la lista
+                        let totalDebt = 0;
+                        snapshot.docs.forEach(doc => {
+                            const debtData = doc.data();
+                            if (debtData.clientId === clientId) {
+                                totalDebt += debtData.totalAmount;
+                                const debtEl = document.createElement('div');
+                                debtEl.className = 'p-3 bg-gray-100 rounded-md shadow-sm';
+                                const debtDate = new Date(debtData.date);
+                                const formattedDate = debtDate.toLocaleDateString('es-ES');
+                                const formattedTime = debtDate.toLocaleTimeString('es-ES', {hour: '2-digit', minute:'2-digit'});
+
+                                let itemsHtml = debtData.items.map(item => `
+                                    <li class="flex justify-between items-center text-sm text-gray-700">
+                                        <span class="font-medium">${item.name} (${item.quantity} unidades)</span>
+                                        <span class="text-red-500 font-bold">L.${(item.amount).toFixed(2)}</span>
+                                    </li>
+                                `).join('');
+                                
+                                debtEl.innerHTML = `
+                                    <p class="font-medium text-gray-700">Transacción del ${formattedDate} a las ${formattedTime}</p>
+                                    <p class="text-sm text-gray-500">Monto Total: <span class="text-red-500 font-bold">L.${(debtData.totalAmount).toFixed(2)}</span></p>
+                                    <ul class="list-disc list-inside mt-2 space-y-1">
+                                        ${itemsHtml}
+                                    </ul>
+                                `;
+                                debtListEl.appendChild(debtEl);
+                            }
+                        });
+                        clientTotalDebtEl.textContent = `L.${totalDebt.toFixed(2)}`;
+                        if (debtListEl.childElementCount === 0) {
+                             debtListEl.innerHTML = `<p class="text-center text-gray-500">¡No tienes deudas pendientes!</p>`;
+                        }
+                    });
+                } else {
+                    clientMessageEl.textContent = `No se encontró un cliente con ese número de teléfono.`;
+                    clientMessageEl.classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error("Error al buscar cliente:", error);
+                showModal("Ocurrió un error al buscar la información del cliente.");
+            } finally {
+                loadingSpinnerEl.classList.add('hidden');
+            }
+        });
+
+        // --- Lógica de Productos (Vista pública) ---
+        function loadProducts() {
+            if (!isAuthReady) return;
+            loadingSpinnerEl.classList.remove('hidden');
+            try {
+                const productsCollectionRef = collection(db, `artifacts/${appId}/public/data/products`);
+                onSnapshot(productsCollectionRef, (snapshot) => {
+                    productListEl.innerHTML = ''; // Limpiar la lista
+                    if (snapshot.empty) {
+                        productsMessageEl.textContent = "No hay productos disponibles en este momento.";
+                        productsMessageEl.classList.remove('hidden');
+                    } else {
+                        productsMessageEl.classList.add('hidden');
+                        snapshot.docs.forEach(doc => {
+                            const productData = doc.data();
+                            const productEl = document.createElement('div');
+                            productEl.className = 'p-4 bg-white rounded-lg shadow-md border border-gray-200 flex flex-col justify-between items-start';
+                            productEl.innerHTML = `
+                                <div class="w-full">
+                                    <p class="font-bold text-lg text-gray-800">${productData.name}</p>
+                                    <p class="text-sm text-gray-500 mt-1">${productData.description || 'Sin descripción.'}</p>
+                                </div>
+                                <div class="w-full mt-2 flex justify-between items-center">
+                                    <p class="text-sm text-gray-500">Stock: ${productData.stock}</p>
+                                    <span class="font-bold text-green-600 text-xl">L.${productData.price.toFixed(2)}</span>
+                                </div>
+                            `;
+                            productListEl.appendChild(productEl);
+                        });
+                    }
+                });
+            } catch (error) {
+                console.error("Error al cargar productos:", error);
+                showModal("Ocurrió un error al cargar la lista de productos.");
+            } finally {
+                loadingSpinnerEl.classList.add('hidden');
+            }
+        }
+
+        // --- Lógica del Administrador ---
+        document.getElementById('btn-admin-login').addEventListener('click', () => {
+            const password = document.getElementById('admin-password').value;
+            if (password === ADMIN_PASSWORD) {
+                isAdminLoggedIn = true;
+                adminAuthFormEl.classList.add('hidden');
+                adminPanelEl.classList.remove('hidden');
+                loadAdminClients();
+                loadAdminProducts();
+            } else {
+                document.getElementById('admin-auth-message').textContent = 'Código incorrecto. Intenta de nuevo.';
+                document.getElementById('admin-auth-message').classList.remove('hidden');
+            }
+        });
+
+        // Lógica de búsqueda y carga de clientes
+        function renderAdminClients(clients) {
+            const clientListEl = document.getElementById('client-list-admin');
+            clientListEl.innerHTML = '';
+            if (clients.length === 0) {
+                clientListEl.innerHTML = `<p class="text-center text-gray-500">No hay clientes que coincidan con la búsqueda.</p>`;
+            } else {
+                clients.forEach(doc => {
+                    const clientData = doc.data();
+                    const clientEl = document.createElement('div');
+                    clientEl.className = 'p-4 bg-gray-50 rounded-lg shadow-sm flex justify-between items-center';
+                    clientEl.innerHTML = `
+                        <div>
+                            <p class="font-bold text-gray-800">${clientData.name}</p>
+                            <p class="text-sm text-gray-500">Número: ${doc.id}</p>
+                            <p class="text-sm text-gray-500">Deuda Total: <span class="text-red-500 font-bold">L.${(clientData.totalDebt || 0).toFixed(2)}</span></p>
+                        </div>
+                        <button class="btn-delete-client px-4 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600 transition-colors" data-client-id="${doc.id}">
+                            <i class="fas fa-trash-alt mr-1"></i> Eliminar
+                        </button>
+                    `;
+                    clientListEl.appendChild(clientEl);
+                });
+            }
+        }
+        
+        // Listener para la barra de búsqueda de clientes
+        clientSearchInputEl.addEventListener('input', (e) => {
+            const searchTerm = e.target.value.toLowerCase();
+            const filteredClients = allAdminClients.filter(doc => {
+                const clientData = doc.data();
+                return clientData.name.toLowerCase().includes(searchTerm) || doc.id.includes(searchTerm);
+            });
+            renderAdminClients(filteredClients);
+        });
+
+        // Cargar todos los clientes del administrador en tiempo real
+        function loadAdminClients() {
+            if (!isAuthReady || !isAdminLoggedIn) return;
+            const clientsCollectionRef = collection(db, `artifacts/${appId}/public/data/clients`);
+            onSnapshot(clientsCollectionRef, (snapshot) => {
+                allAdminClients = snapshot.docs;
+                renderAdminClients(allAdminClients);
+            }, (error) => {
+                console.error("Error al cargar la lista de clientes:", error);
+                adminMessageEl.textContent = "Error al cargar la lista de clientes.";
+                adminMessageEl.classList.remove('hidden');
+            });
+        }
+        
+        // Cargar productos del administrador en tiempo real
+        function loadAdminProducts() {
+            if (!isAuthReady || !isAdminLoggedIn) return;
+            const productsCollectionRef = collection(db, `artifacts/${appId}/public/data/products`);
+            onSnapshot(productsCollectionRef, (snapshot) => {
+                productAdminListEl.innerHTML = '';
+                if (snapshot.empty) {
+                    productAdminListEl.innerHTML = `<p class="text-center text-gray-500">No hay productos para administrar.</p>`;
+                } else {
+                    snapshot.docs.forEach(doc => {
+                        const productData = doc.data();
+                        const productEl = document.createElement('div');
+                        productEl.className = 'p-4 bg-gray-50 rounded-lg shadow-sm flex justify-between items-center';
+                        productEl.innerHTML = `
+                            <div>
+                                <p class="font-bold text-gray-800">${productData.name}</p>
+                                <p class="text-sm text-gray-500">Precio: L.${productData.price.toFixed(2)} | Stock: ${productData.stock}</p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button class="btn-edit-product px-4 py-2 bg-orange-500 text-white text-sm rounded-lg hover:bg-orange-600 transition-colors" data-product-id="${doc.id}">
+                                    <i class="fas fa-edit mr-1"></i> Editar
+                                </button>
+                                <button class="btn-delete-product px-4 py-2 bg-red-500 text-white text-sm rounded-lg hover:bg-red-600 transition-colors" data-product-id="${doc.id}">
+                                    <i class="fas fa-trash-alt mr-1"></i> Eliminar
+                                </button>
+                            </div>
+                        `;
+                        productAdminListEl.appendChild(productEl);
+                    });
+                }
+            }, (error) => {
+                console.error("Error al cargar productos del admin:", error);
+            });
+        }
+
+        // --- Event Listeners del Panel de Administrador ---
+
+        // Agregar Cliente
+        document.getElementById('btn-add-client').addEventListener('click', async () => {
+            const name = document.getElementById('new-client-name').value.trim();
+            const id = document.getElementById('new-client-id').value.trim();
+            if (!name || !id) {
+                showModal("Por favor, ingresa el nombre y número de teléfono del cliente.");
+                return;
+            }
+            loadingSpinnerEl.classList.remove('hidden');
+            try {
+                const clientDocRef = doc(db, `artifacts/${appId}/public/data/clients`, id);
+                await setDoc(clientDocRef, {
+                    name,
+                    totalDebt: 0,
+                    createdAt: new Date().toISOString()
+                }, { merge: true });
+                showModal("Cliente agregado con éxito.");
+                document.getElementById('new-client-name').value = '';
+                document.getElementById('new-client-id').value = '';
+            } catch (error) {
+                console.error("Error al agregar cliente:", error);
+                showModal("Ocurrió un error al agregar el cliente. Inténtalo de nuevo.");
+            } finally {
+                loadingSpinnerEl.classList.add('hidden');
+            }
+        });
+
+        // Agregar Deuda (Abono)
+        document.getElementById('btn-add-payment').addEventListener('click', async () => {
+            const clientId = document.getElementById('payment-client-id').value.trim();
+            const amount = parseFloat(document.getElementById('payment-amount').value);
+            if (!clientId || isNaN(amount) || amount <= 0) {
+                showModal("Por favor, ingresa el número de teléfono del cliente y una cantidad de abono válida.");
+                return;
+            }
+            loadingSpinnerEl.classList.remove('hidden');
+            try {
+                const clientDocRef = doc(db, `artifacts/${appId}/public/data/clients`, clientId);
+                const clientDoc = await getDoc(clientDocRef);
+
+                if (clientDoc.exists()) {
+                    const currentDebt = clientDoc.data().totalDebt || 0;
+                    const newDebt = Math.max(0, currentDebt - amount);
+                    await updateDoc(clientDocRef, {
+                        totalDebt: newDebt
+                    });
+                    showModal("Abono registrado con éxito.");
+                    document.getElementById('payment-client-id').value = '';
+                    document.getElementById('payment-amount').value = '';
+                } else {
+                    showModal("No se encontró un cliente con ese número.");
+                }
+            } catch (error) {
+                console.error("Error al registrar abono:", error);
+                showModal("Ocurrió un error al registrar el abono. Inténtalo de nuevo.");
+            } finally {
+                loadingSpinnerEl.classList.add('hidden');
+            }
+        });
+
+        // Lógica para añadir un campo de producto dinámicamente
+        document.getElementById('btn-add-debt-product').addEventListener('click', () => {
+            const newItemEl = document.createElement('div');
+            newItemEl.className = 'grid grid-cols-3 gap-4 debt-product-item';
+            newItemEl.innerHTML = `
+                <input type="text" class="debt-product-name p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500" placeholder="Nombre del Producto">
+                <input type="number" class="debt-quantity p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500" placeholder="Cantidad">
+                <input type="number" class="debt-amount p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500" placeholder="Monto Total">
+            `;
+            debtProductsContainerEl.appendChild(newItemEl);
+        });
+
+        // Registrar Deuda completa
+        document.getElementById('btn-add-debt').addEventListener('click', async () => {
+            const clientId = document.getElementById('debt-client-id').value.trim();
+            if (!clientId) {
+                showModal("Por favor, ingresa el número de teléfono del cliente.");
+                return;
+            }
+
+            const productItems = [];
+            let totalDebtAmount = 0;
+            const debtProductItems = debtProductsContainerEl.querySelectorAll('.debt-product-item');
+
+            for (const item of debtProductItems) {
+                const name = item.querySelector('.debt-product-name').value.trim();
+                const quantity = parseInt(item.querySelector('.debt-quantity').value, 10);
+                const amount = parseFloat(item.querySelector('.debt-amount').value);
+                if (name && !isNaN(quantity) && quantity > 0 && !isNaN(amount) && amount > 0) {
+                    productItems.push({ name, quantity, amount });
+                    totalDebtAmount += amount;
+                }
+            }
+
+            if (productItems.length === 0) {
+                showModal("Por favor, agrega al menos un producto con información válida.");
+                return;
+            }
+
+            loadingSpinnerEl.classList.remove('hidden');
+            try {
+                const clientDocRef = doc(db, `artifacts/${appId}/public/data/clients`, clientId);
+                const clientDoc = await getDoc(clientDocRef);
+
+                if (!clientDoc.exists()) {
+                    showModal("No se encontró un cliente con ese número de teléfono.");
+                    return;
+                }
+
+                // Agregar nueva deuda a la colección de deudas
+                await addDoc(collection(db, `artifacts/${appId}/public/data/debts`), {
+                    clientId,
+                    totalAmount: totalDebtAmount,
+                    items: productItems,
+                    date: new Date().toISOString()
+                });
+
+                // Actualizar la deuda total del cliente
+                const currentDebt = clientDoc.data().totalDebt || 0;
+                await updateDoc(clientDocRef, {
+                    totalDebt: currentDebt + totalDebtAmount
+                });
+
+                showModal("Deuda registrada con éxito.");
+                document.getElementById('debt-client-id').value = '';
+                debtProductsContainerEl.innerHTML = `
+                    <div class="grid grid-cols-3 gap-4 debt-product-item">
+                        <input type="text" class="debt-product-name p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500" placeholder="Nombre del Producto">
+                        <input type="number" class="debt-quantity p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500" placeholder="Cantidad">
+                        <input type="number" class="debt-amount p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500" placeholder="Monto Total">
+                    </div>
+                `;
+            } catch (error) {
+                console.error("Error al registrar deuda:", error);
+                showModal("Ocurrió un error al registrar la deuda. Inténtalo de nuevo.");
+            } finally {
+                loadingSpinnerEl.classList.add('hidden');
+            }
+        });
+
+        // Agregar Nuevo Producto
+        document.getElementById('btn-add-product').addEventListener('click', async () => {
+            const name = document.getElementById('new-product-name').value.trim();
+            const price = parseFloat(document.getElementById('new-product-price').value);
+            const stock = parseInt(document.getElementById('new-product-stock').value, 10);
+            const description = document.getElementById('new-product-description').value.trim();
+
+            if (!name || isNaN(price) || price <= 0 || isNaN(stock) || stock < 0) {
+                showModal("Por favor, llena todos los campos de forma válida para agregar un producto.");
+                return;
+            }
+
+            loadingSpinnerEl.classList.remove('hidden');
+            try {
+                const productsCollectionRef = collection(db, `artifacts/${appId}/public/data/products`);
+                await addDoc(productsCollectionRef, {
+                    name,
+                    price,
+                    stock,
+                    description,
+                    createdAt: new Date().toISOString()
+                });
+                showModal("Producto agregado con éxito.");
+                document.getElementById('new-product-name').value = '';
+                document.getElementById('new-product-price').value = '';
+                document.getElementById('new-product-stock').value = '';
+                document.getElementById('new-product-description').value = '';
+            } catch (error) {
+                console.error("Error al agregar producto:", error);
+                showModal("Ocurrió un error al agregar el producto. Inténtalo de nuevo.");
+            } finally {
+                loadingSpinnerEl.classList.add('hidden');
+            }
+        });
+        
+        // Delegación de eventos para botones de editar y eliminar productos
+        productAdminListEl.addEventListener('click', async (e) => {
+            const editBtn = e.target.closest('.btn-edit-product');
+            const deleteBtn = e.target.closest('.btn-delete-product');
+            if (editBtn) {
+                const productId = editBtn.dataset.productId;
+                loadProductForEdit(productId);
+            } else if (deleteBtn) {
+                const productId = deleteBtn.dataset.productId;
+                deleteProduct(productId);
+            }
+        });
+
+        // Cargar producto para editar
+        async function loadProductForEdit(productId) {
+            loadingSpinnerEl.classList.remove('hidden');
+            try {
+                const productDocRef = doc(db, `artifacts/${appId}/public/data/products`, productId);
+                const productDoc = await getDoc(productDocRef);
+                if (productDoc.exists()) {
+                    const productData = productDoc.data();
+                    editProductIdEl.value = productDoc.id;
+                    editProductNameEl.value = productData.name;
+                    editProductPriceEl.value = productData.price;
+                    editProductStockEl.value = productData.stock;
+                    editProductDescriptionEl.value = productData.description;
+                    showView('edit-product');
+                } else {
+                    showModal("El producto no existe.");
+                }
+            } catch (error) {
+                console.error("Error al cargar el producto para editar:", error);
+                showModal("Ocurrió un error al cargar el producto.");
+            } finally {
+                loadingSpinnerEl.classList.add('hidden');
+            }
+        }
+        
+        // Actualizar producto
+        document.getElementById('btn-update-product').addEventListener('click', async () => {
+            const productId = editProductIdEl.value;
+            const name = editProductNameEl.value.trim();
+            const price = parseFloat(editProductPriceEl.value);
+            const stock = parseInt(editProductStockEl.value, 10);
+            const description = editProductDescriptionEl.value.trim();
+
+            if (!name || isNaN(price) || price <= 0 || isNaN(stock) || stock < 0) {
+                showModal("Por favor, llena todos los campos de forma válida para actualizar un producto.");
+                return;
+            }
+
+            loadingSpinnerEl.classList.remove('hidden');
+            try {
+                const productDocRef = doc(db, `artifacts/${appId}/public/data/products`, productId);
+                await updateDoc(productDocRef, {
+                    name,
+                    price,
+                    stock,
+                    description,
+                });
+                showModal("Producto actualizado con éxito.");
+                resetView(); // Volver a la vista principal del admin
+                showView('admin'); // Regresar al panel de admin
+            } catch (error) {
+                console.error("Error al actualizar producto:", error);
+                showModal("Ocurrió un error al actualizar el producto. Inténtalo de nuevo.");
+            } finally {
+                loadingSpinnerEl.classList.add('hidden');
+            }
+        });
+
+        // Eliminar producto
+        async function deleteProduct(productId) {
+            loadingSpinnerEl.classList.remove('hidden');
+            try {
+                const productDocRef = doc(db, `artifacts/${appId}/public/data/products`, productId);
+                await deleteDoc(productDocRef);
+                showModal("Producto eliminado con éxito.");
+            } catch (error) {
+                console.error("Error al eliminar producto:", error);
+                showModal("Ocurrió un error al eliminar el producto. Inténtalo de nuevo.");
+            } finally {
+                loadingSpinnerEl.classList.add('hidden');
+            }
+        }
+
+        // Delegación de eventos para el botón de eliminar cliente
+        document.getElementById('client-list-admin').addEventListener('click', async (e) => {
+            const deleteBtn = e.target.closest('.btn-delete-client');
+            if (deleteBtn) {
+                const clientId = deleteBtn.dataset.clientId;
+                if (window.confirm("¿Estás seguro de que quieres eliminar a este cliente y toda su deuda? Esta acción es irreversible.")) {
+                    try {
+                        loadingSpinnerEl.classList.remove('hidden');
+                        const clientDocRef = doc(db, `artifacts/${appId}/public/data/clients`, clientId);
+                        await deleteDoc(clientDocRef);
+                        
+                        // Eliminar todas las deudas asociadas al cliente
+                        const debtsCollectionRef = collection(db, `artifacts/${appId}/public/data/debts`);
+                        const q = query(debtsCollectionRef);
+                        const querySnapshot = await getDocs(q);
+                        
+                        const deletePromises = querySnapshot.docs.filter(doc => doc.data().clientId === clientId)
+                            .map(doc => deleteDoc(doc.ref));
+
+                        await Promise.all(deletePromises);
+                        
+                        showModal("Cliente y deudas asociadas eliminados con éxito.");
+                    } catch (error) {
+                        console.error("Error al eliminar cliente y deudas:", error);
+                        showModal("Ocurrió un error al eliminar el cliente. Inténtalo de nuevo.");
+                    } finally {
+                        loadingSpinnerEl.classList.add('hidden');
+                    }
+                }
+            }
+        });
+        
+        // Botón para volver desde la vista de edición de producto
+        document.getElementById('btn-back-from-edit').addEventListener('click', () => {
+            resetView();
+            showView('admin');
+        });
+    </script>
+</body>
+</html>
